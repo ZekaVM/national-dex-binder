@@ -11,6 +11,7 @@
 const Store = (() => {
     const KEY = 'binder_v2';
     const OWNER_KEY = 'binder_owner';
+    const SEED_KEY = 'binder_seeded';
     const LEGACY_PREFIX = 'pkmn_';
     const LEGACY_TIME = 1; // older than any real edit
     const IMAGE_HOST = 'https://assets.tcgdex.net/';
@@ -18,7 +19,6 @@ const Store = (() => {
     const knownIds = new Set(CARDS.map(([, , , dex, sprite]) => `${dex}_${sprite}`));
     const listeners = [];
     let cards = {};
-    let migrated = 0;
 
     const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
@@ -112,19 +112,25 @@ const Store = (() => {
     }
 
     function load() {
-        if (localStorage.getItem(KEY) !== null) {
-            cards = read();
-            return;
+        const firstVisit = localStorage.getItem(KEY) === null;
+        const seeded = localStorage.getItem(SEED_KEY) !== null;
+        cards = read();
+
+        if (firstVisit) {
+            // Bring the checkmarks of the previous version along.
+            const legacy = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                legacy[key] = localStorage.getItem(key);
+            }
+            cards = fromLegacy(legacy);
         }
-        // First visit to this version: bring the old checkmarks along.
-        const legacy = {};
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            legacy[key] = localStorage.getItem(key);
+        if (!seeded) {
+            const seed = {};
+            INITIAL_PROGRESS.forEach(id => { seed[id] = { h: 1, t: LEGACY_TIME }; });
+            cards = merge(cards, cleanCards(seed));
         }
-        cards = fromLegacy(legacy);
-        migrated = Object.keys(cards).length;
-        save();
+        if ((firstVisit || !seeded) && save()) localStorage.setItem(SEED_KEY, '1');
     }
 
     function update(id, changes) {
@@ -198,7 +204,6 @@ const Store = (() => {
         has: id => Boolean(cards[id] && cards[id].h),
         all: () => cards,
         count: () => Object.values(cards).filter(e => e.h).length,
-        migrated: () => migrated,
         owner: () => localStorage.getItem(OWNER_KEY),
         setOwner: uid => localStorage.setItem(OWNER_KEY, uid),
         onChange: fn => listeners.push(fn),

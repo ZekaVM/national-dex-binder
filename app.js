@@ -641,9 +641,3 @@ window.addEventListener('hashchange', () => goToPage(readPage()));
 page = readPage();
 showView('binder');
 renderSync();
-
-// One-time notice: these two names were swapped in the previous version.
-if (Store.migrated() && (Store.has('30_30') || Store.has('32_32'))) {
-    toast('Nidorina and Nidoran♂ had their names swapped. Please check both on page 4.', ['Go to page 4', () => goToPage(4)]);
-    clearTimeout(toastTimer);
-}

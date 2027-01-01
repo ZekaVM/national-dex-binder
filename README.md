@@ -25,6 +25,9 @@ Os nomes dos menus no console do Firebase podem mudar um pouco.
 
 Os valores de `firebaseConfig` podem ficar públicos. Quem protege os dados são as regras do passo 5.
 
+O arquivo [`initial-progress.js`](initial-progress.js) traz as cartas do último export da versão antiga. Cada navegador
+soma essa lista uma única vez; depois que a coleção estiver na nuvem, ela pode ser esvaziada.
+
 No primeiro login, o que já está marcado no navegador é somado ao que está na nuvem. Depois disso,
 vale sempre a alteração mais recente de cada carta.
 
