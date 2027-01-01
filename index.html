@@ -7,7 +7,7 @@
     <title>National Pokédex Binder</title>
     <link rel="icon" href="sprites/25.png">
     <!-- Raise ?v= in every file below when you change them, so browsers drop the old copy. -->
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
     <header class="cover">
@@ -22,9 +22,11 @@
         <!-- Binder: the page as it is on the shelf -->
         <section id="view-binder" class="view">
             <nav class="pager" aria-label="Binder pages">
+                <button id="prev5" type="button" aria-label="Back 5 pages">−5</button>
                 <button id="prev" type="button" aria-label="Previous page">◀</button>
                 <button id="page-label" type="button" class="page-label" title="See all pages"></button>
                 <button id="next" type="button" aria-label="Next page">▶</button>
+                <button id="next5" type="button" aria-label="Forward 5 pages">+5</button>
             </nav>
             <div id="stage" class="stage"></div>
             <p class="hint">Tap to mark a card, hold to see its details.</p>
@@ -73,6 +75,6 @@
     <script src="store.js?v=2"></script>
     <script src="sync.js?v=2"></script>
     <script src="tcgdex.js?v=2"></script>
-    <script src="app.js?v=3"></script>
+    <script src="app.js?v=4"></script>
 </body>
 </html>

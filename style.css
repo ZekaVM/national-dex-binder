@@ -111,11 +111,11 @@ button { cursor: pointer; }
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 4px;
     margin-bottom: 0.5rem;
 }
 .pager button {
-    min-width: 48px;
+    min-width: 44px;
     min-height: 44px;
     border: 1px solid var(--line);
     border-radius: 8px;

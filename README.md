@@ -3,7 +3,7 @@
 Controle do meu binder de Pokédex nacional: 100 páginas de 16 slots (1600 cartas).
 O site mostra cada página como ela é no binder físico.
 
-- **Binder**: toque para marcar, segure para ver os detalhes, deslize para virar a página.
+- **Binder**: toque para marcar, segure para ver os detalhes, deslize para virar a página. Os botões −5 e +5 pulam cinco páginas.
 - **List**: busca e lista de cartas que faltam.
 - **Progress**: progresso por geração e por página.
 - **Backup** (botão no topo): sincronização, exportar e importar. Arquivos exportados da versão antiga também funcionam.

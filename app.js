@@ -3,6 +3,7 @@
 // ============================================================
 const TOTAL_PAGES = 100;
 const PER_PAGE = 16;
+const JUMP = 5; // pages skipped by the -5 and +5 buttons
 const GENS = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar & Hisui', 'Paldea'];
 
 const $ = id => document.getElementById(id);
@@ -177,8 +178,8 @@ function renderBinder(direction = 0) {
     }
     const shown = numbers.filter(Boolean);
     $('page-label').replaceChildren(...pageTitle(shown));
-    $('prev').disabled = shown[0] === 1;
-    $('next').disabled = shown[shown.length - 1] === TOTAL_PAGES;
+    $('prev').disabled = $('prev5').disabled = shown[0] === 1;
+    $('next').disabled = $('next5').disabled = shown[shown.length - 1] === TOTAL_PAGES;
 }
 
 // Tap marks, hold (or right click) opens the details, swipe turns the page.
@@ -606,6 +607,8 @@ $('gen-filter').append(el('option', { value: 'all' }, 'All gens'),
     ...GENS.map((name, i) => el('option', { value: i + 1 }, `Gen ${i + 1} · ${name}`)));
 $('prev').addEventListener('click', () => turn(-1));
 $('next').addEventListener('click', () => turn(1));
+$('prev5').addEventListener('click', () => goToPage(page - JUMP));
+$('next5').addEventListener('click', () => goToPage(page + JUMP));
 $('page-label').addEventListener('click', () => showView('pages'));
 $('menu-btn').addEventListener('click', () => { renderMenu(); $('menu-dialog').showModal(); });
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
@@ -632,8 +635,10 @@ document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('c
 
 document.addEventListener('keydown', e => {
     if (view !== 'binder' || document.querySelector('dialog[open]')) return;
-    if (e.key === 'ArrowLeft') turn(-1);
-    if (e.key === 'ArrowRight') turn(1);
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step) return;
+    if (e.shiftKey) goToPage(page + step * JUMP);
+    else turn(step);
 });
 wide.addEventListener('change', () => { if (view === 'binder') renderBinder(); });
 window.addEventListener('hashchange', () => goToPage(readPage()));
