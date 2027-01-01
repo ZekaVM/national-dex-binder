@@ -525,7 +525,7 @@ function renderMenu() {
             el('h2', { id: 'menu-title' }, 'Sync and backup'),
             el('button', { type: 'button', class: 'close', 'aria-label': 'Close', onclick: () => $('menu-dialog').close() }, '✕')),
         el('p', {}, Sync.message() || SYNC_TEXT[status]),
-        user && el('p', { class: 'account' }, user.email),
+        ...(user ? [el('p', { class: 'account' }, user.email)] : []),
         el('div', { class: 'menu-actions' },
             status === 'signed-out' && el('button', { type: 'button', class: 'primary', onclick: Sync.signIn }, 'Sign in with Google'),
             (status === 'error' || status === 'offline') && el('button', { type: 'button', class: 'primary', onclick: Sync.retry }, 'Try again'),
