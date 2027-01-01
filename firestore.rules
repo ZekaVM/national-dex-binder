@@ -1,0 +1,12 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each person can only read and write their own binder.
+    // To allow only your account, add to the condition:
+    //   && request.auth.token.email == "voce@gmail.com"
+    match /binders/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

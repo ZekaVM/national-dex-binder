@@ -1,0 +1,42 @@
+# National Pokédex Binder
+
+Controle do meu binder de Pokédex nacional: 100 páginas de 16 slots (1600 cartas).
+O site mostra cada página como ela é no binder físico.
+
+- **Binder**: toque para marcar, segure para ver os detalhes, deslize para virar a página.
+- **List**: busca e lista de cartas que faltam.
+- **Progress**: progresso por geração e por página.
+- **Backup** (botão no topo): sincronização, exportar e importar. Arquivos exportados da versão antiga também funcionam.
+
+## Ligar a sincronização (Firebase)
+
+Sem isso o site funciona normalmente, mas salva só no navegador. O plano gratuito (Spark) é suficiente.
+Os nomes dos menus no console do Firebase podem mudar um pouco.
+
+1. Em <https://console.firebase.google.com>, crie um projeto. O Google Analytics não é necessário.
+2. Em **Authentication**, na aba **Sign-in method**, ative o **Google**.
+3. Ainda em **Authentication**, em **Settings > Authorized domains**, adicione o domínio do site (`zekavm.github.io`).
+4. Em **Firestore Database**, crie um banco no modo de produção.
+5. Na aba **Rules** do Firestore, cole o conteúdo de [`firestore.rules`](firestore.rules) e publique.
+   Para permitir só a sua conta, siga o comentário dentro do arquivo.
+6. Nas configurações do projeto, registre um app da **Web** e copie os valores de `firebaseConfig`.
+7. Cole esses valores em [`firebase-config.js`](firebase-config.js), no lugar de `null`, e faça o commit.
+8. Abra o site, toque em **Sign in** e entre com a mesma conta em cada dispositivo.
+
+Os valores de `firebaseConfig` podem ficar públicos. Quem protege os dados são as regras do passo 5.
+
+No primeiro login, o que já está marcado no navegador é somado ao que está na nuvem. Depois disso,
+vale sempre a alteração mais recente de cada carta.
+
+## Adicionar uma carta nova
+
+As posições são fixas, então uma carta nova nunca empurra as outras.
+
+1. Coloque a imagem em `sprites/`.
+2. Acrescente uma linha no fim de [`cards.js`](cards.js), em um slot livre (as páginas 96 a 100 estão vazias):
+   `[página, slot, geração, dex, "sprite", "Nome"],`
+3. Confira com `node tools/check-cards.js`.
+
+## Créditos
+
+Dados e imagens das cartas: [TCGdex](https://tcgdex.dev).

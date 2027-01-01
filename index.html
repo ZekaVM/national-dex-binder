@@ -2,83 +2,75 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b5f5a">
     <title>National Pokédex Binder</title>
+    <link rel="icon" href="sprites/25.png">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Warning Banner for Missing Sprites -->
-    <div id="warning-banner" style="display: none;">
-        ⚠️ <strong>Warning:</strong> The following sprites could not be found locally: 
-        <span id="missing-list"></span>
-    </div>
-
-    <header>
+    <header class="cover">
         <h1>National Pokédex Binder</h1>
-        
-        <div id="filter-controls">
-            <input type="text" id="search-bar" placeholder="Search name or dex #...">
-            
-            <select id="gen-filter">
-                <option value="all">All Generations</option>
-                <option value="1">Gen 1</option>
-                <option value="2">Gen 2</option>
-                <option value="3">Gen 3</option>
-                <option value="4">Gen 4</option>
-                <option value="5">Gen 5</option>
-                <option value="6">Gen 6</option>
-                <option value="7">Gen 7</option>
-                <option value="8">Gen 8</option>
-                <option value="9">Gen 9</option>
-            </select>
-
-            <select id="status-filter">
-                <option value="all">All Cards</option>
-                <option value="collected">Collected Only</option>
-                <option value="missing">Missing Only</option>
-            </select>
-
-            <select id="sort-filter">
-                <option value="asc">Sort: Dex # (Asc)</option>
-                <option value="desc">Sort: Dex # (Desc)</option>
-            </select>
-        </div>
-
-        <div id="progress-container">
-            <span id="progress-display">Collected: 0.0%</span>
-            <span id="count-display">(0 / 0)</span>
-        </div>
-        <div id="controls">
-            <button id="export-btn">Export Progress</button>
-            <input type="file" id="import-file" accept=".json" hidden>
-            <button id="import-btn">Import Progress</button>
-        </div>
-
-        <!-- Mobile-only toggle. Hidden on desktop via CSS. -->
-        <button id="header-toggle" type="button"
-                aria-expanded="true" aria-label="Toggle filters header"
-                title="Toggle filters header">▲</button>
+        <span id="total" class="total"></span>
+        <button id="menu-btn" class="menu-btn" type="button" aria-haspopup="dialog">
+            <span id="sync-dot" class="dot"></span><span id="sync-label">Backup</span>
+        </button>
     </header>
 
     <main>
-        <table id="pokedex-table">
-            <thead>
-                <tr>
-                    <th>Have</th>
-                    <th>Card #</th>
-                    <th>Binder Page</th>
-                    <th>Slot</th>
-                    <th>Sprite</th>
-                    <th>Name</th>
-                    <th>Dex #</th>
-                </tr>
-            </thead>
-            <tbody id="pokedex-body">
-                <!-- Pokemon rows will be generated here by JavaScript -->
-            </tbody>
-        </table>
+        <!-- Binder: the page as it is on the shelf -->
+        <section id="view-binder" class="view">
+            <nav class="pager" aria-label="Binder pages">
+                <button id="prev" type="button" aria-label="Previous page">◀</button>
+                <button id="page-label" type="button" class="page-label" title="See all pages"></button>
+                <button id="next" type="button" aria-label="Next page">▶</button>
+            </nav>
+            <div id="stage" class="stage"></div>
+            <p class="hint">Tap to mark a card, hold to see its details.</p>
+        </section>
+
+        <!-- List: search, missing cards -->
+        <section id="view-list" class="view" hidden>
+            <div class="filters">
+                <input id="search" type="search" placeholder="Name or dex number" aria-label="Search by name or dex number" autocomplete="off">
+                <select id="status-filter" aria-label="Status">
+                    <option value="missing">Missing</option>
+                    <option value="collected">Collected</option>
+                    <option value="all">All cards</option>
+                </select>
+                <select id="gen-filter" aria-label="Generation"></select>
+                <select id="sort-filter" aria-label="Order">
+                    <option value="asc">Dex # ↑</option>
+                    <option value="desc">Dex # ↓</option>
+                </select>
+            </div>
+            <p id="list-count" class="list-count" aria-live="polite"></p>
+            <ul id="list" class="list"></ul>
+        </section>
+
+        <!-- Pages: progress by generation and by page -->
+        <section id="view-pages" class="view" hidden>
+            <div id="pages"></div>
+        </section>
     </main>
 
-    <script src="script.js"></script>
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <nav class="tabs" aria-label="Views">
+        <button type="button" data-view="binder">Binder</button>
+        <button type="button" data-view="list">List</button>
+        <button type="button" data-view="pages">Progress</button>
+    </nav>
+
+    <dialog id="card-dialog" class="sheet" aria-labelledby="card-title"></dialog>
+    <dialog id="menu-dialog" class="sheet" aria-labelledby="menu-title"></dialog>
+    <input type="file" id="import-file" accept=".json,application/json" hidden>
+
+    <script src="cards.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="store.js"></script>
+    <script src="sync.js"></script>
+    <script src="tcgdex.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>
