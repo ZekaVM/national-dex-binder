@@ -31,6 +31,17 @@ soma essa lista uma única vez; depois que a coleção estiver na nuvem, ela pod
 No primeiro login, o que já está marcado no navegador é somado ao que está na nuvem. Depois disso,
 vale sempre a alteração mais recente de cada carta.
 
+## Catálogo de cartas e variantes
+
+Ao segurar um slot, o site lista as cartas em inglês e português daquele Pokémon e as versões conhecidas de cada uma
+(reverse holo, Play! Pokémon, set logo etc.). Os dados ficam em [`catalog.json`](catalog.json).
+
+Quando sair uma coleção nova, gere o arquivo de novo seguindo o comentário no topo de
+[`tools/build-catalog.js`](tools/build-catalog.js) e aumente o número em `catalog.json?v=` no `catalog.js`.
+
+Cerca de 3.700 cartas, quase todas de XY e Sun & Moon, não têm as versões registradas nas bases. Para elas o site
+mostra as versões usuais da raridade e avisa. Qualquer outra pode ser escrita em **Other…**.
+
 ## Adicionar uma carta nova
 
 As posições são fixas, então uma carta nova nunca empurra as outras.
@@ -42,4 +53,5 @@ As posições são fixas, então uma carta nova nunca empurra as outras.
 
 ## Créditos
 
-Dados e imagens das cartas: [TCGdex](https://tcgdex.dev).
+Dados das cartas: [TCGdex](https://tcgdex.dev) (licença MIT) e [Pokémon TCG Data](https://github.com/PokemonTCG/pokemon-tcg-data).
+As imagens pertencem aos seus donos e são carregadas direto desses serviços.

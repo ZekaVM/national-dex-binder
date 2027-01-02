@@ -5,7 +5,8 @@
 //   h  1 = have it, 0 = don't
 //   t  when it was last changed (ms). The newest change wins when two
 //      devices or a backup are merged.
-//   c  which card it is (optional): { id, name, set, num, lang, img }
+//   c  which card it is (optional): { id, name, set, num, img, v }
+//      where v is the version (reverse holo, stamped...)
 //   n  free note (optional)
 // ============================================================
 const Store = (() => {
@@ -14,7 +15,6 @@ const Store = (() => {
     const SEED_KEY = 'binder_seeded';
     const LEGACY_PREFIX = 'pkmn_';
     const LEGACY_TIME = 1; // older than any real edit
-    const IMAGE_HOST = 'https://assets.tcgdex.net/';
 
     const knownIds = new Set(CARDS.map(([, , , dex, sprite]) => `${dex}_${sprite}`));
     const listeners = [];
@@ -35,12 +35,12 @@ const Store = (() => {
                 name: text(raw.c.name, 60),
                 set: text(raw.c.set, 60),
                 num: text(raw.c.num, 12),
-                lang: text(raw.c.lang, 5),
-                img: text(raw.c.img, 120)
+                img: text(raw.c.img, 120),
+                v: text(raw.c.v, 60)
             };
-            if (!c.img.startsWith(IMAGE_HOST)) c.img = '';
+            if (!Catalog.HOSTS.some(host => c.img.startsWith(host))) c.img = '';
             Object.keys(c).forEach(k => { if (!c[k]) delete c[k]; });
-            if (Object.keys(c).some(k => k !== 'lang')) entry.c = c;
+            if (Object.keys(c).length) entry.c = c;
         }
         const note = text(raw.n, 120);
         if (note) entry.n = note;

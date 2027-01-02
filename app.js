@@ -46,12 +46,6 @@ const pageCards = n => pages[n].filter(Boolean);
 const owned = list => list.filter(c => Store.has(c.id)).length;
 const percent = (have, total) => (total ? Math.floor((have / total) * 1000) / 10 : 0);
 
-// The species name, used to look up real cards.
-function speciesName(card) {
-    const first = cards.find(c => c.dex === card.dex);
-    return first.name.split(' - ')[0].replace(/ Core$/, '').replace(/[♀♂]/g, '').trim();
-}
-
 function sprite(card, cls) {
     return el('img', {
         src: `sprites/${card.sprite}.png`, alt: '', class: cls, loading: 'lazy', draggable: 'false',
@@ -139,7 +133,7 @@ function pocket(card, slot) {
     ];
     if (image) {
         node.append(el('img', {
-            class: 'scan', src: Tcgdex.image(image), alt: '', draggable: 'false',
+            class: 'scan', src: Catalog.image(image), alt: '', draggable: 'false',
             onerror: () => node.replaceChildren(...plate())
         }));
     } else {
@@ -280,12 +274,16 @@ function matches(card, term) {
         (word === 'male' ? card.key.split(' ').includes(word) : card.key.includes(word)));
 }
 
+// "151 030/165, Reverse Holo"
+const describe = c => (c ? [[c.set, c.num].filter(Boolean).join(' '), c.v].filter(Boolean).join(', ') : '');
+
 const rowStatus = row => {
     const have = Store.has(row.dataset.id);
     const mark = row.querySelector('.mark');
     mark.setAttribute('aria-pressed', String(have));
     mark.textContent = have ? '✓' : '';
     row.classList.toggle('have', have);
+    row.querySelector('.row-card').textContent = have ? describe(Store.get(row.dataset.id).c) : '';
 };
 
 function listRow(card) {
@@ -294,7 +292,8 @@ function listRow(card) {
             sprite(card, 'row-sprite'),
             el('span', { class: 'row-text' },
                 el('strong', {}, card.name),
-                el('span', {}, `#${card.dex} · page ${card.page}, slot ${card.slot}`))),
+                el('span', {}, `#${card.dex} · page ${card.page}, slot ${card.slot}`),
+                el('span', { class: 'row-card' }))),
         el('button', { type: 'button', class: 'more', 'aria-label': `Details of ${card.name}`, onclick: () => openCard(card) }, '⋯'),
         el('button', { type: 'button', class: 'mark', 'aria-label': `Have ${card.name}`, onclick: () => toggle(card) }));
     rowStatus(row);
@@ -353,7 +352,8 @@ function renderPages() {
         const numbers = [...new Set(list.map(c => c.page))].filter(n => !used.has(n));
         numbers.forEach(n => used.add(n));
         content.push(el('section', { class: 'gen' },
-            el('h2', {}, `Gen ${g} · ${GENS[g - 1] || ''}`, el('span', {}, `${owned(list)}/${list.length}`)),
+            el('h2', {}, `Gen ${g} · ${GENS[g - 1] || ''}`,
+                el('span', {}, el('strong', {}, `${percent(owned(list), list.length)}%`), ` ${owned(list)}/${list.length}`)),
             bar(owned(list), list.length),
             el('div', { class: 'page-tiles' }, ...numbers.map(pageButton))));
     });
@@ -374,124 +374,234 @@ let openedCard = null;
 
 function openCard(card) {
     openedCard = card;
-    renderCardDialog();
     const dialog = $('card-dialog');
-    if (!dialog.open) dialog.showModal();
-    dialog.scrollTop = 0;
-}
-
-function saveDetails(card, changes, have) {
-    const entry = Store.get(card.id) || {};
-    const c = { ...entry.c, ...changes };
-    Store.update(card.id, { c, h: have || entry.h ? 1 : 0 });
-}
-
-function renderCardDialog() {
-    const card = openedCard;
-    const entry = Store.get(card.id) || {};
-    const c = entry.c || {};
-    const have = Store.has(card.id);
-
-    const field = (label, key, max) => el('label', {}, label,
-        el('input', { type: 'text', value: c[key] || '', maxlength: max, onchange: e => saveDetails(card, { [key]: e.target.value }) }));
-
-    const language = el('select', { onchange: e => saveDetails(card, { lang: e.target.value }) },
-        el('option', { value: '' }, '–'),
-        ...Tcgdex.languages.map(([code, name]) => el('option', { value: code, selected: c.lang === code }, name)));
-
-    $('card-dialog').replaceChildren(
+    dialog.replaceChildren(
         el('div', { class: 'sheet-head' },
             el('div', {},
                 el('h2', { id: 'card-title' }, card.name),
                 el('p', {}, `#${card.dex} · page ${card.page}, slot ${card.slot} · card ${card.number}`)),
-            el('button', { type: 'button', class: 'close', 'aria-label': 'Close', onclick: () => $('card-dialog').close() }, '✕')),
-        el('div', { class: 'current' },
-            c.img
-                ? el('img', { class: 'current-scan', src: Tcgdex.image(c.img, 'high'), alt: c.name || card.name })
-                : el('div', { class: 'current-sprite' }, sprite(card, 'sprite')),
-            el('div', { class: 'current-info' },
-                el('button', {
-                    type: 'button', class: `primary${have ? ' on' : ''}`, 'aria-pressed': String(have),
-                    onclick: () => { Store.update(card.id, { h: have ? 0 : 1 }); renderCardDialog(); }
-                }, have ? '✓ I have it' : 'Mark as collected'),
-                field('Set', 'set', 60),
-                el('div', { class: 'pair' }, field('Number', 'num', 12), el('label', {}, 'Language', language)),
-                el('label', {}, 'Note', el('input', {
-                    type: 'text', value: entry.n || '', maxlength: 120,
-                    onchange: e => Store.update(card.id, { n: e.target.value })
-                })),
-                Object.keys(c).length > 0 && el('button', {
-                    type: 'button', class: 'link',
-                    onclick: () => { Store.update(card.id, { c: null }); renderCardDialog(); }
-                }, 'Clear card details'))),
-        cardFinder(card));
+            el('button', { type: 'button', class: 'close', 'aria-label': 'Close', onclick: () => dialog.close() }, '✕')),
+        el('div', { id: 'card-current', class: 'current' }),
+        el('section', { id: 'card-version', class: 'version' }),
+        el('section', { id: 'card-finder', class: 'finder' }));
+    renderCurrent();
+    renderFinder();
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
 }
 
-function cardFinder(card) {
-    const preferred = localStorage.getItem('binder_lang') || 'pt';
-    const input = el('input', { type: 'search', value: speciesName(card), 'aria-label': 'Card name' });
-    const lang = el('select', { 'aria-label': 'Card language' },
-        ...Tcgdex.languages.map(([code, name]) => el('option', { value: code, selected: code === preferred }, name)));
-    const info = el('p', { class: 'finder-info' });
-    const results = el('div', { class: 'results' });
-    const more = el('button', { type: 'button', class: 'link', hidden: true, onclick: () => search(nextPage) }, 'Show more');
-    let nextPage = 1;
-    let request = 0;
+const chosenCard = () => (Store.get(openedCard.id) || {}).c || {};
 
-    async function search(pageNumber) {
-        const name = input.value.trim();
-        if (!name) return;
-        const current = ++request;
-        const code = lang.value;
-        localStorage.setItem('binder_lang', code);
-        if (pageNumber === 1) results.replaceChildren();
-        more.hidden = true;
-        info.textContent = 'Searching…';
-        try {
-            const found = await Tcgdex.search(name, code, pageNumber);
-            if (current !== request) return;
-            results.append(...found.map(item => result(item, code)));
-            nextPage = pageNumber + 1;
-            more.hidden = found.length < Tcgdex.PER_PAGE;
-            info.textContent = results.children.length ? '' : 'Nothing found. Try another language or a shorter name.';
-        } catch (err) {
-            if (current === request) info.textContent = 'Could not reach TCGdex. Check your connection, or fill in the fields above by hand.';
+function saveChoice(changes) {
+    Store.update(openedCard.id, { c: { ...chosenCard(), ...changes }, h: 1 });
+    renderCurrent();
+}
+
+// The picture, the "have it" button and the note.
+function renderCurrent() {
+    const card = openedCard;
+    const entry = Store.get(card.id) || {};
+    const c = entry.c || {};
+    const have = Store.has(card.id);
+    const drawing = () => el('div', { class: 'current-sprite' }, sprite(card, 'sprite'));
+
+    $('card-current').replaceChildren(
+        c.img
+            ? el('img', {
+                class: 'current-scan', src: Catalog.image(c.img, true), alt: c.name || card.name,
+                onerror: e => e.target.replaceWith(drawing())
+            })
+            : drawing(),
+        el('div', { class: 'current-info' },
+            el('button', {
+                type: 'button', class: `primary${have ? ' on' : ''}`, 'aria-pressed': String(have),
+                onclick: () => { Store.update(card.id, { h: have ? 0 : 1 }); renderCurrent(); }
+            }, have ? '✓ I have it' : 'Mark as collected'),
+            ...(c.set || c.num ? [el('p', { class: 'chosen' },
+                el('strong', {}, c.set || ''), ` ${c.num || ''}`,
+                c.v && el('span', {}, c.v))] : []),
+            el('label', {}, 'Note', el('input', {
+                type: 'text', value: entry.n || '', maxlength: 120,
+                onchange: e => Store.update(card.id, { n: e.target.value })
+            })),
+            ...(Object.keys(c).length ? [el('button', {
+                type: 'button', class: 'link',
+                onclick: () => { Store.update(card.id, { c: null }); renderCurrent(); markChosen(); }
+            }, 'Clear this card')] : [])));
+    renderVersions();
+}
+
+// ------------------------------------------------------------
+// Version: reverse holo, stamps...
+// ------------------------------------------------------------
+async function renderVersions() {
+    const box = $('card-version');
+    const card = openedCard;
+    const c = chosenCard();
+    box.hidden = !(c.id || c.set);
+    if (box.hidden) return;
+    try {
+        await Catalog.load();
+    } catch (err) {
+        return; // the finder below shows the problem
+    }
+    if (openedCard !== card) return;
+
+    const known = Catalog.cards(card.dex).find(k => k.id === c.id);
+    const names = known ? [...known.versions] : [];
+    if (c.v && !names.includes(c.v)) names.push(c.v);
+
+    const other = el('form', {
+        class: 'other-version', hidden: names.length > 0,
+        onsubmit: e => {
+            e.preventDefault();
+            const value = e.target.elements.version.value.trim();
+            if (value) saveChoice({ v: value });
         }
+    },
+    el('input', {
+        type: 'text', name: 'version', list: 'version-list', maxlength: 60, autocomplete: 'off',
+        placeholder: 'Type or pick, e.g. Play! Pokémon', 'aria-label': 'Other version'
+    }),
+    el('datalist', { id: 'version-list' }, ...Catalog.versions().map(v => el('option', { value: v }))),
+    el('button', { type: 'submit' }, 'Save'));
+
+    box.replaceChildren(
+        el('h3', {}, c.v ? 'Version' : 'Which version is it?'),
+        el('div', { class: 'chips' },
+            ...names.map(name => el('button', {
+                type: 'button', class: 'chip', 'aria-pressed': String(name === c.v),
+                onclick: () => saveChoice({ v: name === c.v ? '' : name })
+            }, name)),
+            names.length > 0 && el('button', {
+                type: 'button', class: 'chip',
+                onclick: () => { other.hidden = false; other.elements.version.focus(); }
+            }, 'Other…')),
+        ...(known && known.usual
+            ? [el('p', { class: 'small' }, 'Usual versions for this rarity, not confirmed for this card.')] : []),
+        other);
+}
+
+// ------------------------------------------------------------
+// Finder: every card of this Pokémon
+// ------------------------------------------------------------
+// Which cards fit a pocket such as "Sandslash - Alolan" or "Mega Gengar".
+const FORMS = [
+    [/Alolan$/, /\bAlolan\b/], [/Galarian/, /\bGalarian\b/], [/Hisuian/, /\bHisuian\b/], [/Paldean/, /\bPaldean\b/],
+    [/^(Mega|Primal) /, /^(M|Mega|Primal) |\bMega /], [/^Gigantamax /, /\bVMAX\b/]
+];
+
+function fitsPocket(card, list) {
+    const form = FORMS.find(([pocketName]) => pocketName.test(card.name));
+    const fits = form
+        ? list.filter(k => form[1].test(k.name))
+        : list.filter(k => !FORMS.slice(0, 5).some(([, cardName]) => cardName.test(k.name)));
+    // "Mega Charizard X" doesn't take the cards of "Mega Charizard Y".
+    const letter = / ([XY])$/.exec(card.name);
+    const other = letter && new RegExp(` ${letter[1] === 'X' ? 'Y' : 'X'}\\b`);
+    const exact = form && other ? fits.filter(k => !other.test(k.name)) : fits;
+    return exact.length ? exact : list;
+}
+
+// Page of the Pokémon on TCG Collector, to compare versions.
+function collectorLink(card) {
+    const species = cards.find(c => c.dex === card.dex).name.split(' - ')[0].replace(/ Core$/, '');
+    return `https://www.tcgcollector.com/pokedex/${card.dex}/${simplify(species).replace(/ /g, '-')}/intl`;
+}
+
+function cardTile(known) {
+    const picture = el('img', { alt: '', loading: 'lazy' });
+    let source = 0;
+    picture.addEventListener('error', () => {
+        source++;
+        if (source < known.images.length) picture.src = Catalog.image(known.images[source]);
+        else picture.replaceWith(el('span', { class: 'no-image' }, known.name));
+    });
+    picture.src = Catalog.image(known.images[0]);
+
+    return el('button', {
+        type: 'button', class: 'result', 'data-card': known.id,
+        'aria-label': `${known.name}, ${known.set} ${known.number}`,
+        onclick: () => {
+            const again = chosenCard().id === known.id;
+            saveChoice({
+                id: known.id, name: known.name, set: known.set, num: known.number,
+                img: known.images[source] || '',
+                v: again ? chosenCard().v : (known.versions.length === 1 && !known.usual ? known.versions[0] : '')
+            });
+            markChosen();
+            $('card-dialog').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }, picture, el('strong', {}, known.set), el('span', {}, `${known.number} · ${known.year}`));
+}
+
+function markChosen() {
+    const id = chosenCard().id;
+    $('card-finder').querySelectorAll('.result').forEach(tile => {
+        tile.setAttribute('aria-pressed', String(tile.dataset.card === id));
+    });
+}
+
+async function renderFinder() {
+    const box = $('card-finder');
+    const card = openedCard;
+    box.replaceChildren(el('h3', {}, 'Which card do you have?'), el('p', { class: 'small' }, 'Loading cards…'));
+    try {
+        await Catalog.load();
+    } catch (err) {
+        if (openedCard !== card) return;
+        box.replaceChildren(el('h3', {}, 'Which card do you have?'),
+            el('p', { class: 'small' }, 'Could not load the card list. Check your connection.'),
+            el('button', { type: 'button', class: 'link', onclick: () => { renderFinder(); renderVersions(); } }, 'Try again'));
+        return;
+    }
+    if (openedCard !== card) return;
+
+    const everything = Catalog.cards(card.dex);
+    const fitting = fitsPocket(card, everything);
+    let showAll = false;
+    const filter = el('input', {
+        type: 'search', placeholder: 'Set, number or year', 'aria-label': 'Filter cards', autocomplete: 'off', oninput: () => draw()
+    });
+    const count = el('p', { class: 'small' });
+    const grid = el('div', { class: 'results' });
+    const more = el('button', { type: 'button', class: 'link', onclick: () => { showAll = true; draw(); } });
+
+    function draw() {
+        const words = simplify(filter.value).split(' ').filter(Boolean);
+        // A filter looks at everything, so a card is never hidden from a search.
+        const source = showAll || words.length ? everything : fitting;
+        const found = source.filter(k => {
+            const where = simplify(`${k.name} ${k.set} ${k.setPt} ${k.number} ${k.shortNumber} ${k.year}`).split(' ');
+            return words.every(word => (/^\d+$/.test(word) ? where.includes(word) : where.some(w => w.startsWith(word))));
+        });
+        count.textContent = `${found.length} ${found.length === 1 ? 'card' : 'cards'}`;
+        grid.replaceChildren(...found.map(cardTile));
+        more.hidden = source === everything || fitting.length === everything.length;
+        more.textContent = `Show all ${everything.length} ${card.name.split(' - ')[0].replace(/^(Mega|Primal|Gigantamax) /, '')} cards`;
+        markChosen();
     }
 
-    function result(item, code) {
-        const label = `${item.name} ${item.id}`;
-        return el('button', { type: 'button', class: 'result', title: label, 'aria-label': label, onclick: () => choose(item, code) },
-            item.image
-                ? el('img', { src: Tcgdex.image(item.image), alt: '', loading: 'lazy' })
-                : el('span', { class: 'no-image' }, item.name),
-            el('span', {}, item.id));
-    }
-
-    async function choose(item, code) {
-        const chosen = { id: item.id, name: item.name, num: String(item.localId || ''), set: '', lang: code, img: item.image || '' };
-        saveDetails(card, chosen, true);
-        if (openedCard === card) {
-            renderCardDialog();
-            $('card-dialog').scrollTop = 0;
+    const byHand = el('form', {
+        class: 'by-hand',
+        onsubmit: e => {
+            e.preventDefault();
+            const { set, num } = e.target.elements;
+            if (!set.value.trim() && !num.value.trim()) return;
+            saveChoice({ id: '', name: '', img: '', v: '', set: set.value, num: num.value });
+            markChosen();
+            $('card-dialog').scrollTo({ top: 0, behavior: 'smooth' });
         }
-        try {
-            const full = await Tcgdex.details(item.id, code);
-            const saved = (Store.get(card.id) || {}).c;
-            // Only if the choice is still the same and the set was not typed meanwhile.
-            if (full.set && full.set.name && saved && saved.id === item.id && !saved.set) {
-                saveDetails(card, { set: full.set.name });
-                if (openedCard === card && $('card-dialog').open) renderCardDialog();
-            }
-        } catch (err) {
-            // The set name is a bonus: the card is already saved.
-        }
-    }
+    },
+    el('label', {}, 'Set', el('input', { type: 'text', name: 'set', maxlength: 60 })),
+    el('label', {}, 'Number', el('input', { type: 'text', name: 'num', maxlength: 12 })),
+    el('button', { type: 'submit' }, 'Save'));
 
-    return el('form', { class: 'finder', onsubmit: e => { e.preventDefault(); search(1); } },
-        el('h3', {}, 'Which card do you have?'),
-        el('div', { class: 'finder-bar' }, input, lang, el('button', { type: 'submit' }, 'Search')),
-        info, results, more);
+    box.replaceChildren(
+        el('h3', {}, 'Which card do you have?'), filter, count, grid, more,
+        el('details', {}, el('summary', {}, 'My card is not here'), byHand),
+        el('a', { class: 'outside', href: collectorLink(card), target: '_blank', rel: 'noopener' }, 'Compare on TCG Collector ↗'));
+    draw();
 }
 
 // ------------------------------------------------------------
