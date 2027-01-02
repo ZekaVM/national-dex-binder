@@ -8,11 +8,12 @@ const Catalog = (() => {
     const TCGDEX = 'https://assets.tcgdex.net';
     const POKEMONTCG = 'https://images.pokemontcg.io';
     const TCGPLAYER = 'https://tcgplayer-cdn.tcgplayer.com/product'; // Japanese cards in special-cards.js
+    const FILE = 'catalog.json?v=2'; // raise it when the file changes
     let loading = null;
     let data = null;
 
     function load() {
-        loading = loading || fetch('catalog.json?v=2')
+        loading = loading || fetch(FILE)
             .then(response => {
                 if (!response.ok) throw new Error(`catalog.json answered ${response.status}`);
                 return response.json();
@@ -42,6 +43,7 @@ const Catalog = (() => {
     }
 
     return {
+        FILE,
         HOSTS: [`${TCGDEX}/`, `${POKEMONTCG}/`, `${TCGPLAYER}/`],
         load,
         cards,

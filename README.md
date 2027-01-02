@@ -31,6 +31,15 @@ vazio, porque a coleção fica na nuvem.
 No primeiro login, o que já está marcado no navegador é somado ao que está na nuvem. Depois disso,
 vale sempre a alteração mais recente de cada carta.
 
+## Usar sem internet
+
+Depois de abrir o site uma vez com internet, ele guarda uma cópia no navegador e passa a abrir sem conexão. O botão do
+topo mostra quando está pronto ("Ready to use without internet"). O que for marcado sem internet sobe quando a conexão
+voltar. Sem conexão, só aparecem as fotos das cartas já escolhidas.
+
+[`offline.js`](offline.js) escolhe o que guardar e [`sw.js`](sw.js) entrega a cópia. Ao trocar uma imagem que já existe
+em `sprites/`, aumente o número `DRAWINGS` no `offline.js`.
+
 ## Catálogo de cartas
 
 Ao segurar um slot, o site lista as cartas em inglês e português daquele Pokémon. Cada carta aparece uma vez, sem

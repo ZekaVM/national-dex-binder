@@ -408,7 +408,12 @@ function renderCurrent() {
         c.img
             ? el('img', {
                 class: 'current-scan', src: Catalog.image(c.img, true), alt: c.name || card.name,
-                onerror: e => e.target.replaceWith(drawing())
+                // Without internet only the small picture is saved.
+                onerror: e => {
+                    const small = Catalog.image(c.img);
+                    if (e.target.getAttribute('src') === small) e.target.replaceWith(drawing());
+                    else e.target.src = small;
+                }
             })
             : drawing(),
         el('div', { class: 'current-info' },
@@ -591,6 +596,7 @@ function renderMenu() {
             el('button', { type: 'button', class: 'close', 'aria-label': 'Close', onclick: () => $('menu-dialog').close() }, '✕')),
         el('p', {}, Sync.message() || SYNC_TEXT[status]),
         ...(user ? [el('p', { class: 'account' }, user.email)] : []),
+        el('p', { id: 'offline-note', class: 'small' }, Offline.text()),
         el('div', { class: 'menu-actions' },
             status === 'signed-out' && el('button', { type: 'button', class: 'primary', onclick: Sync.signIn }, 'Sign in with Google'),
             (status === 'error' || status === 'offline') && el('button', { type: 'button', class: 'primary', onclick: Sync.retry }, 'Try again'),
@@ -666,6 +672,7 @@ Store.onChange(source => {
     }
 });
 Sync.onChange(renderSync);
+Offline.onChange(() => { if ($('offline-note')) $('offline-note').textContent = Offline.text(); });
 
 $('gen-filter').append(el('option', { value: 'all' }, 'All gens'),
     ...GENS.map((name, i) => el('option', { value: i + 1 }, `Gen ${i + 1} · ${name}`)));
@@ -710,3 +717,4 @@ window.addEventListener('hashchange', () => goToPage(readPage()));
 page = readPage();
 showView('binder');
 renderSync();
+Offline.start();

@@ -7,6 +7,7 @@
 // ============================================================
 const Sync = (() => {
     const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
+    const FILES = ['app', 'auth', 'firestore'].map(name => `${SDK}/firebase-${name}.js`);
     const PUSH_DELAY = 800;
 
     // off | loading | signed-out | saving | synced | offline | error
@@ -48,11 +49,7 @@ const Sync = (() => {
     async function load() {
         if (fb) return true;
         try {
-            const [app, auth, store] = await Promise.all([
-                import(`${SDK}/firebase-app.js`),
-                import(`${SDK}/firebase-auth.js`),
-                import(`${SDK}/firebase-firestore.js`)
-            ]);
+            const [app, auth, store] = await Promise.all(FILES.map(file => import(file)));
             const instance = app.initializeApp(FIREBASE_CONFIG);
             fb = { ...auth, ...store, auth: auth.getAuth(instance), db: store.getFirestore(instance) };
             fb.onAuthStateChanged(fb.auth, onUser);
@@ -192,6 +189,7 @@ const Sync = (() => {
     if (status === 'loading') load();
 
     return {
+        FILES: status === 'off' ? [] : FILES,
         status: () => status,
         message: () => message,
         user: () => user,
