@@ -41,7 +41,8 @@ Quando sair uma coleção nova, gere o arquivo de novo seguindo o comentário no
 
 Alguns slots usam cartas que não entram nessa lista: itens (Rotom Bike, Power Memory com o Zygarde Core) e cartas que
 só saíram em japonês (Spiky-eared Pichu, Cosplay Pikachu). Elas são escritas à mão em
-[`special-cards.js`](special-cards.js). As bases usadas não têm imagem dessas cartas japonesas.
+[`special-cards.js`](special-cards.js). As fotos das japonesas vêm do
+TCGplayer, porque as bases abertas não têm essas imagens.
 
 ## Adicionar uma carta nova
 

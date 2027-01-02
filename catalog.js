@@ -7,6 +7,7 @@
 const Catalog = (() => {
     const TCGDEX = 'https://assets.tcgdex.net';
     const POKEMONTCG = 'https://images.pokemontcg.io';
+    const TCGPLAYER = 'https://tcgplayer-cdn.tcgplayer.com/product'; // Japanese cards in special-cards.js
     let loading = null;
     let data = null;
 
@@ -41,12 +42,13 @@ const Catalog = (() => {
     }
 
     return {
-        HOSTS: [`${TCGDEX}/`, `${POKEMONTCG}/`],
+        HOSTS: [`${TCGDEX}/`, `${POKEMONTCG}/`, `${TCGPLAYER}/`],
         load,
         cards,
-        // TCGdex addresses come without quality and extension.
+        // TCGdex and TCGplayer addresses come without size and extension.
         image(address, large = false) {
             if (address.endsWith('.png')) return large ? address.replace(/\.png$/, '_hires.png') : address;
+            if (address.startsWith(TCGPLAYER)) return `${address}_${large ? 'in_1000x1000' : '200w'}.jpg`;
             return `${address}/${large ? 'high' : 'low'}.webp`;
         }
     };

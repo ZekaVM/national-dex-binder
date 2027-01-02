@@ -484,7 +484,7 @@ function cardTile(known) {
             markChosen();
             $('card-dialog').scrollTo({ top: 0, behavior: 'smooth' });
         }
-    }, known.images.length ? picture : noImage, el('strong', {}, known.set), el('span', {}, `${known.number} · ${known.year}`));
+    }, known.images.length ? picture : noImage, el('strong', {}, known.set), el('span', {}, [known.number, known.year].filter(Boolean).join(' · ')));
 }
 
 function markChosen() {

@@ -7,8 +7,7 @@
 //   - Japanese cards, for forms that never came out in English;
 //   - ids of cards that are already in catalog.json.
 //
-// name, set, year and number are what the app shows. "image" is the
-// address of the picture, without it the app shows the name.
+// name, set, year and number are what the app shows.
 // ============================================================
 const SPECIAL_CARDS = (() => {
     const item = (id, name, set, setPt, year, number, serie) => {
@@ -21,8 +20,11 @@ const SPECIAL_CARDS = (() => {
             ]
         };
     };
-    const japanese = (id, name, set, year, number) => (
-        { id, name, set: `${set} (Japanese)`, setPt: 'japonesa', year, number, images: [] });
+    // "product" is the number in the address of the card on tcgplayer.com.
+    const japanese = (product, name, set, year, number) => ({
+        id: `ja-${product}`, name, set: `${set} (Japanese)`, setPt: 'japonesa', year, number,
+        images: [`https://tcgplayer-cdn.tcgplayer.com/product/${product}`]
+    });
 
     return {
         // Rotom Dex, Phone, Bike and Drone
@@ -45,15 +47,22 @@ const SPECIAL_CARDS = (() => {
             item('xy10-108', 'Power Memory', 'Fates Collide', 'Fusão de Destinos', '2016', '108/124', 'xy')
         ],
         '25_10085': [
-            japanese('ja-xyp-099', 'Cosplay Pikachu', 'XY-P Promo', '2014', '099/XY-P'),
-            japanese('ja-xyp-247', 'Pikachu Libre', 'XY-P Promo', '2016', '247/XY-P'),
+            japanese(602004, 'Cosplay Pikachu', 'XY-P Promo', '2014', '099/XY-P'),
+            japanese(602151, 'Pikachu Libre', 'XY-P Promo', '2016', '247/XY-P'),
             'tk-xy-p-14', 'tk-xy-p-30'
         ],
         '172_172-spiky-eared': [
-            japanese('ja-dptp-042', 'Spiky-eared Pichu M', 'DPt-P Promo', '2009', '042/DPt-P'),
-            japanese('ja-movie12-009', 'Spiky-eared Pichu M', 'Movie Random Pack', '2009', '009/022'),
-            japanese('ja-movie12-010', 'Spiky-eared Pichu M', 'Movie Random Pack', '2009', '010/022'),
-            japanese('ja-movie12-011', 'Spiky-eared Pichu M', 'Movie Random Pack', '2009', '011/022')
+            japanese(613243, 'Spiky-eared Pichu M', 'DPt-P Promo', '2009', '042/DPt-P'),
+            japanese(613761, 'Spiky-eared Pichu M', 'Movie Random Pack', '2009', '009/022'),
+            japanese(613762, 'Spiky-eared Pichu M', 'Movie Random Pack', '2009', '010/022'),
+            japanese(613763, 'Spiky-eared Pichu M', 'Movie Random Pack', '2009', '011/022'),
+            // Winners of a drawing contest. They have no number.
+            japanese(617338, 'Spiky-eared Pichu M', 'Design Contest, Shunsuke Takemori', '2009', ''),
+            japanese(617337, 'Spiky-eared Pichu M', 'Design Contest, Haruka Uekura', '2009', ''),
+            japanese(617334, 'Spiky-eared Pichu M', 'Design Contest, Taisei Fujita', '2009', ''),
+            japanese(617335, 'Spiky-eared Pichu M', 'Design Contest, Keita Mizuno', '2009', ''),
+            japanese(617336, 'Spiky-eared Pichu M', 'Design Contest, Mahiro Shinozaki', '2009', ''),
+            japanese(617339, 'Spiky-eared Pichu M', 'Design Contest, Shizuka Kusakabe', '2009', '')
         ]
     };
 })();
