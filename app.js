@@ -132,10 +132,12 @@ function pocket(card, slot) {
         el('span', { class: 'name' }, card.name.replace('Gigantamax', 'Giganta\u00ADmax'))
     ];
     if (image) {
-        node.append(el('img', {
-            class: 'scan', src: Catalog.image(image), alt: '', draggable: 'false',
+        const scan = Finish.wrap(el('img', {
+            src: Catalog.image(image), alt: '', draggable: 'false',
             onerror: () => node.replaceChildren(...plate())
-        }));
+        }), entry.c);
+        scan.classList.add('scan');
+        node.append(scan);
     } else {
         node.append(...plate());
     }
@@ -405,13 +407,18 @@ function renderCurrent() {
     const have = Store.has(card.id);
     const drawing = () => el('div', { class: 'current-sprite' }, sprite(card, 'sprite'));
 
+    let picture = drawing();
+    if (c.img) {
+        const scan = Finish.wrap(el('img', {
+            src: Catalog.image(c.img, true), alt: [c.name || card.name, c.v].filter(Boolean).join(', '),
+            onerror: () => picture.replaceWith(drawing())
+        }), c);
+        picture = el('div', { class: 'current-scan' }, scan,
+            Finish.simulated(c.v) && el('p', { class: 'small' }, 'Simulated finish'));
+    }
+
     $('card-current').replaceChildren(
-        c.img
-            ? el('img', {
-                class: 'current-scan', src: Catalog.image(c.img, true), alt: c.name || card.name,
-                onerror: e => e.target.replaceWith(drawing())
-            })
-            : drawing(),
+        picture,
         el('div', { class: 'current-info' },
             el('button', {
                 type: 'button', class: `primary${have ? ' on' : ''}`, 'aria-pressed': String(have),

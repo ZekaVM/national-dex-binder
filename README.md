@@ -42,6 +42,9 @@ Quando sair uma coleção nova, gere o arquivo de novo seguindo o comentário no
 Cerca de 3.700 cartas, quase todas de XY e Sun & Moon, não têm as versões registradas nas bases. Para elas o site
 mostra as versões usuais da raridade e avisa. Qualquer outra pode ser escrita em **Other…**.
 
+As bases têm uma imagem por carta, e não uma por versão. Por isso o brilho, os padrões de holo e os carimbos são
+desenhados por cima da imagem em [`finish.js`](finish.js).
+
 ## Adicionar uma carta nova
 
 As posições são fixas, então uma carta nova nunca empurra as outras.
