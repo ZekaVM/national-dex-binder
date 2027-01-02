@@ -3,7 +3,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Check pictures</title>
-<!-- Shows every card of a set, e.g. check-pictures.html?set=mep, and lists the ones without a picture. -->
+<!-- Shows every card of one or more sets and lists the ones without a picture:
+     check-pictures.html?set=mep   or   check-pictures.html?set=mep,svp&missing=1 to show only those. -->
 <style>
     body { margin: 8px; font: 12px sans-serif; }
     #cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
@@ -16,11 +17,13 @@
 <script src="catalog.js"></script>
 <script>
     (async () => {
-        const wanted = new URLSearchParams(location.search).get('set') || 'mep';
+        const options = new URLSearchParams(location.search);
+        const wanted = (options.get('set') || 'mep').split(',');
+        const onlyMissing = options.has('missing');
         await Catalog.load();
         const all = new Map();
         for (let dex = 1; dex <= 1025; dex++) {
-            for (const card of Catalog.cards(dex)) if (card.id.replace(/-[^-]+$/, '') === wanted) all.set(card.id, card);
+            for (const card of Catalog.cards(dex)) if (wanted.includes(card.id.replace(/-[^-]+$/, ''))) all.set(card.id, card);
         }
         const without = [];
         const shapes = {};
@@ -35,15 +38,16 @@
             };
             picture.onerror = () => {
                 if (++source < card.images.length) { picture.src = Catalog.image(card.images[source]); return; }
-                without.push(`${card.number} ${card.name}`);
+                without.push(`${card.id} ${card.name}`);
                 box.className = 'none';
+                document.getElementById('cards').append(box);
                 done();
             };
             picture.src = Catalog.image(card.images[0]);
             box.append(picture, `${card.number} ${card.name}`);
-            document.getElementById('cards').append(box);
+            if (!onlyMissing) document.getElementById('cards').append(box);
         })));
-        document.getElementById('result').textContent = `${wanted}: ${all.size} cards, ${without.length} without picture. ${without.join(', ')} Shapes (width / height): ${JSON.stringify(shapes)}`;
+        document.getElementById('result').textContent = `${wanted.join(', ')}: ${all.size} cards, ${without.length} without picture. ${without.join(', ')} Shapes (width / height): ${JSON.stringify(shapes)}`;
     })();
 </script>
 </html>
