@@ -44,8 +44,13 @@ const Offline = (() => {
         return answer;
     }
 
+    // Some picture servers only let a page show their files, not read them.
+    // The browser can still keep such a copy, without telling if it is good.
+    const downloadPicture = address => download(address)
+        .catch(() => fetch(address, { mode: 'no-cors' }));
+
     // Leaves in the cache what is in `wanted`, downloading what is missing.
-    async function fill(cacheName, wanted, { optional = false, progress = () => {} } = {}) {
+    async function fill(cacheName, wanted, { get = download, optional = false, progress = () => {} } = {}) {
         const cache = await caches.open(cacheName);
         const saved = new Set((await cache.keys()).map(request => request.url));
         const missing = wanted.filter(address => !saved.has(address) && !unavailable.has(address));
@@ -54,7 +59,7 @@ const Offline = (() => {
             while (missing.length) {
                 const address = missing.shift();
                 try {
-                    await cache.put(address, await download(address));
+                    await cache.put(address, await get(address));
                 } catch (err) {
                     if (!optional || !navigator.onLine) throw err;
                     unavailable.add(address);
@@ -103,6 +108,7 @@ const Offline = (() => {
         const chosen = Object.values(Store.all()).filter(entry => entry.h && entry.c && entry.c.img);
         const pictures = [...new Set(chosen.map(entry => Catalog.image(entry.c.img)))];
         await fill(PICTURE_CACHE, pictures, {
+            get: downloadPicture,
             optional: true,
             progress: (done, total) => say(`Saving your card pictures: ${done} of ${total}`)
         });
