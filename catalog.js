@@ -11,7 +11,7 @@ const Catalog = (() => {
     let data = null;
 
     function load() {
-        loading = loading || fetch('catalog.json?v=1')
+        loading = loading || fetch('catalog.json?v=2')
             .then(response => {
                 if (!response.ok) throw new Error(`catalog.json answered ${response.status}`);
                 return response.json();
@@ -26,7 +26,7 @@ const Catalog = (() => {
 
     // Newest first, in the order of the file.
     function cards(dex) {
-        return (data.cards[dex] || []).map(([setIndex, number, name, versions, usual, otherPicture]) => {
+        return (data.cards[dex] || []).map(([setIndex, number, name, otherPicture]) => {
             const [set, serie, setName, year, total, setNamePt] = data.sets[setIndex];
             const images = [`${TCGDEX}/en/${serie}/${set}/${encodeURIComponent(number)}`];
             if (otherPicture) images.push(`${POKEMONTCG}/${otherPicture}.png`);
@@ -35,8 +35,6 @@ const Catalog = (() => {
                 set: setName, setPt: setNamePt || '',
                 number: total && /^\d+$/.test(number) ? `${number}/${total}` : number,
                 shortNumber: number.replace(/^0+(?=\d)/, ''),
-                versions: versions.map(v => data.versions[v]),
-                usual: Boolean(usual),
                 images
             };
         });
@@ -46,7 +44,6 @@ const Catalog = (() => {
         HOSTS: [`${TCGDEX}/`, `${POKEMONTCG}/`],
         load,
         cards,
-        versions: () => data.versions,
         // TCGdex addresses come without quality and extension.
         image(address, large = false) {
             if (address.endsWith('.png')) return large ? address.replace(/\.png$/, '_hires.png') : address;

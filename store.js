@@ -5,8 +5,7 @@
 //   h  1 = have it, 0 = don't
 //   t  when it was last changed (ms). The newest change wins when two
 //      devices or a backup are merged.
-//   c  which card it is (optional): { id, name, set, num, img, v }
-//      where v is the version (reverse holo, stamped...)
+//   c  which card it is (optional): { id, name, set, num, img }
 //   n  free note (optional)
 // ============================================================
 const Store = (() => {
@@ -35,8 +34,7 @@ const Store = (() => {
                 name: text(raw.c.name, 60),
                 set: text(raw.c.set, 60),
                 num: text(raw.c.num, 12),
-                img: text(raw.c.img, 120),
-                v: text(raw.c.v, 60)
+                img: text(raw.c.img, 120)
             };
             if (!Catalog.HOSTS.some(host => c.img.startsWith(host))) c.img = '';
             Object.keys(c).forEach(k => { if (!c[k]) delete c[k]; });

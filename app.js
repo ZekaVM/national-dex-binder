@@ -132,12 +132,10 @@ function pocket(card, slot) {
         el('span', { class: 'name' }, card.name.replace('Gigantamax', 'Giganta\u00ADmax'))
     ];
     if (image) {
-        const scan = Finish.wrap(el('img', {
-            src: Catalog.image(image), alt: '', draggable: 'false',
+        node.append(el('img', {
+            class: 'scan', src: Catalog.image(image), alt: '', draggable: 'false',
             onerror: () => node.replaceChildren(...plate())
-        }), entry.c);
-        scan.classList.add('scan');
-        node.append(scan);
+        }));
     } else {
         node.append(...plate());
     }
@@ -276,8 +274,8 @@ function matches(card, term) {
         (word === 'male' ? card.key.split(' ').includes(word) : card.key.includes(word)));
 }
 
-// "151 030/165, Reverse Holo"
-const describe = c => (c ? [[c.set, c.num].filter(Boolean).join(' '), c.v].filter(Boolean).join(', ') : '');
+// "151 030/165"
+const describe = c => (c ? [c.set, c.num].filter(Boolean).join(' ') : '');
 
 const rowStatus = row => {
     const have = Store.has(row.dataset.id);
@@ -384,7 +382,6 @@ function openCard(card) {
                 el('p', {}, `#${card.dex} · page ${card.page}, slot ${card.slot} · card ${card.number}`)),
             el('button', { type: 'button', class: 'close', 'aria-label': 'Close', onclick: () => dialog.close() }, '✕')),
         el('div', { id: 'card-current', class: 'current' }),
-        el('section', { id: 'card-version', class: 'version' }),
         el('section', { id: 'card-finder', class: 'finder' }));
     renderCurrent();
     renderFinder();
@@ -407,26 +404,20 @@ function renderCurrent() {
     const have = Store.has(card.id);
     const drawing = () => el('div', { class: 'current-sprite' }, sprite(card, 'sprite'));
 
-    let picture = drawing();
-    if (c.img) {
-        const scan = Finish.wrap(el('img', {
-            src: Catalog.image(c.img, true), alt: [c.name || card.name, c.v].filter(Boolean).join(', '),
-            onerror: () => picture.replaceWith(drawing())
-        }), c);
-        picture = el('div', { class: 'current-scan' }, scan,
-            Finish.simulated(c.v) && el('p', { class: 'small' }, 'Simulated finish'));
-    }
-
     $('card-current').replaceChildren(
-        picture,
+        c.img
+            ? el('img', {
+                class: 'current-scan', src: Catalog.image(c.img, true), alt: c.name || card.name,
+                onerror: e => e.target.replaceWith(drawing())
+            })
+            : drawing(),
         el('div', { class: 'current-info' },
             el('button', {
                 type: 'button', class: `primary${have ? ' on' : ''}`, 'aria-pressed': String(have),
                 onclick: () => { Store.update(card.id, { h: have ? 0 : 1 }); renderCurrent(); }
             }, have ? '✓ I have it' : 'Mark as collected'),
             ...(c.set || c.num ? [el('p', { class: 'chosen' },
-                el('strong', {}, c.set || ''), ` ${c.num || ''}`,
-                c.v && el('span', {}, c.v))] : []),
+                el('strong', {}, c.set || ''), ` ${c.num || ''}`)] : []),
             el('label', {}, 'Note', el('input', {
                 type: 'text', value: entry.n || '', maxlength: 120,
                 onchange: e => Store.update(card.id, { n: e.target.value })
@@ -435,58 +426,6 @@ function renderCurrent() {
                 type: 'button', class: 'link',
                 onclick: () => { Store.update(card.id, { c: null }); renderCurrent(); markChosen(); }
             }, 'Clear this card')] : [])));
-    renderVersions();
-}
-
-// ------------------------------------------------------------
-// Version: reverse holo, stamps...
-// ------------------------------------------------------------
-async function renderVersions() {
-    const box = $('card-version');
-    const card = openedCard;
-    const c = chosenCard();
-    box.hidden = !(c.id || c.set);
-    if (box.hidden) return;
-    try {
-        await Catalog.load();
-    } catch (err) {
-        return; // the finder below shows the problem
-    }
-    if (openedCard !== card) return;
-
-    const known = Catalog.cards(card.dex).find(k => k.id === c.id);
-    const names = known ? [...known.versions] : [];
-    if (c.v && !names.includes(c.v)) names.push(c.v);
-
-    const other = el('form', {
-        class: 'other-version', hidden: names.length > 0,
-        onsubmit: e => {
-            e.preventDefault();
-            const value = e.target.elements.version.value.trim();
-            if (value) saveChoice({ v: value });
-        }
-    },
-    el('input', {
-        type: 'text', name: 'version', list: 'version-list', maxlength: 60, autocomplete: 'off',
-        placeholder: 'Type or pick, e.g. Play! Pokémon', 'aria-label': 'Other version'
-    }),
-    el('datalist', { id: 'version-list' }, ...Catalog.versions().map(v => el('option', { value: v }))),
-    el('button', { type: 'submit' }, 'Save'));
-
-    box.replaceChildren(
-        el('h3', {}, c.v ? 'Version' : 'Which version is it?'),
-        el('div', { class: 'chips' },
-            ...names.map(name => el('button', {
-                type: 'button', class: 'chip', 'aria-pressed': String(name === c.v),
-                onclick: () => saveChoice({ v: name === c.v ? '' : name })
-            }, name)),
-            names.length > 0 && el('button', {
-                type: 'button', class: 'chip',
-                onclick: () => { other.hidden = false; other.elements.version.focus(); }
-            }, 'Other…')),
-        ...(known && known.usual
-            ? [el('p', { class: 'small' }, 'Usual versions for this rarity, not confirmed for this card.')] : []),
-        other);
 }
 
 // ------------------------------------------------------------
@@ -497,6 +436,13 @@ const FORMS = [
     [/Alolan$/, /\bAlolan\b/], [/Galarian/, /\bGalarian\b/], [/Hisuian/, /\bHisuian\b/], [/Paldean/, /\bPaldean\b/],
     [/^(Mega|Primal) /, /^(M|Mega|Primal) |\bMega /], [/^Gigantamax /, /\bVMAX\b/]
 ];
+
+// Item and Japanese cards of this pocket. An id alone is a card of the catalog.
+function specialCards(card, list) {
+    return (SPECIAL_CARDS[card.id] || [])
+        .map(special => (typeof special === 'string' ? list.find(k => k.id === special) : special))
+        .filter(Boolean);
+}
 
 function fitsPocket(card, list) {
     const form = FORMS.find(([pocketName]) => pocketName.test(card.name));
@@ -510,7 +456,7 @@ function fitsPocket(card, list) {
     return exact.length ? exact : list;
 }
 
-// Page of the Pokémon on TCG Collector, to compare versions.
+// Page of the Pokémon on TCG Collector, to compare cards.
 function collectorLink(card) {
     const species = cards.find(c => c.dex === card.dex).name.split(' - ')[0].replace(/ Core$/, '');
     return `https://www.tcgcollector.com/pokedex/${card.dex}/${simplify(species).replace(/ /g, '-')}/intl`;
@@ -518,28 +464,27 @@ function collectorLink(card) {
 
 function cardTile(known) {
     const picture = el('img', { alt: '', loading: 'lazy' });
+    const noImage = el('span', { class: 'no-image' }, known.name);
     let source = 0;
     picture.addEventListener('error', () => {
         source++;
         if (source < known.images.length) picture.src = Catalog.image(known.images[source]);
-        else picture.replaceWith(el('span', { class: 'no-image' }, known.name));
+        else picture.replaceWith(noImage);
     });
-    picture.src = Catalog.image(known.images[0]);
+    if (known.images.length) picture.src = Catalog.image(known.images[0]);
 
     return el('button', {
         type: 'button', class: 'result', 'data-card': known.id,
         'aria-label': `${known.name}, ${known.set} ${known.number}`,
         onclick: () => {
-            const again = chosenCard().id === known.id;
             saveChoice({
                 id: known.id, name: known.name, set: known.set, num: known.number,
-                img: known.images[source] || '',
-                v: again ? chosenCard().v : (known.versions.length === 1 && !known.usual ? known.versions[0] : '')
+                img: known.images[source] || ''
             });
             markChosen();
             $('card-dialog').scrollTo({ top: 0, behavior: 'smooth' });
         }
-    }, picture, el('strong', {}, known.set), el('span', {}, `${known.number} · ${known.year}`));
+    }, known.images.length ? picture : noImage, el('strong', {}, known.set), el('span', {}, `${known.number} · ${known.year}`));
 }
 
 function markChosen() {
@@ -559,13 +504,15 @@ async function renderFinder() {
         if (openedCard !== card) return;
         box.replaceChildren(el('h3', {}, 'Which card do you have?'),
             el('p', { class: 'small' }, 'Could not load the card list. Check your connection.'),
-            el('button', { type: 'button', class: 'link', onclick: () => { renderFinder(); renderVersions(); } }, 'Try again'));
+            el('button', { type: 'button', class: 'link', onclick: renderFinder }, 'Try again'));
         return;
     }
     if (openedCard !== card) return;
 
-    const everything = Catalog.cards(card.dex);
-    const fitting = fitsPocket(card, everything);
+    const catalog = Catalog.cards(card.dex);
+    const special = specialCards(card, catalog);
+    const everything = [...special, ...catalog.filter(k => !special.includes(k))];
+    const fitting = special.length ? special : fitsPocket(card, catalog);
     let showAll = false;
     const filter = el('input', {
         type: 'search', placeholder: 'Set, number or year', 'aria-label': 'Filter cards', autocomplete: 'off', oninput: () => draw()
@@ -595,7 +542,7 @@ async function renderFinder() {
             e.preventDefault();
             const { set, num } = e.target.elements;
             if (!set.value.trim() && !num.value.trim()) return;
-            saveChoice({ id: '', name: '', img: '', v: '', set: set.value, num: num.value });
+            saveChoice({ id: '', name: '', img: '', set: set.value, num: num.value });
             markChosen();
             $('card-dialog').scrollTo({ top: 0, behavior: 'smooth' });
         }

@@ -31,19 +31,17 @@ soma essa lista uma única vez; depois que a coleção estiver na nuvem, ela pod
 No primeiro login, o que já está marcado no navegador é somado ao que está na nuvem. Depois disso,
 vale sempre a alteração mais recente de cada carta.
 
-## Catálogo de cartas e variantes
+## Catálogo de cartas
 
-Ao segurar um slot, o site lista as cartas em inglês e português daquele Pokémon e as versões conhecidas de cada uma
-(reverse holo, Play! Pokémon, set logo etc.). Os dados ficam em [`catalog.json`](catalog.json).
+Ao segurar um slot, o site lista as cartas em inglês e português daquele Pokémon. Cada carta aparece uma vez, sem
+separar reverse holo, carimbos e outras versões. Os dados ficam em [`catalog.json`](catalog.json).
 
 Quando sair uma coleção nova, gere o arquivo de novo seguindo o comentário no topo de
 [`tools/build-catalog.js`](tools/build-catalog.js) e aumente o número em `catalog.json?v=` no `catalog.js`.
 
-Cerca de 3.700 cartas, quase todas de XY e Sun & Moon, não têm as versões registradas nas bases. Para elas o site
-mostra as versões usuais da raridade e avisa. Qualquer outra pode ser escrita em **Other…**.
-
-As bases têm uma imagem por carta, e não uma por versão. Por isso o brilho, os padrões de holo e os carimbos são
-desenhados por cima da imagem em [`finish.js`](finish.js).
+Alguns slots usam cartas que não entram nessa lista: itens (Rotom Bike, Power Memory com o Zygarde Core) e cartas que
+só saíram em japonês (Spiky-eared Pichu, Cosplay Pikachu). Elas são escritas à mão em
+[`special-cards.js`](special-cards.js). As bases usadas não têm imagem dessas cartas japonesas.
 
 ## Adicionar uma carta nova
 

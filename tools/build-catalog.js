@@ -1,5 +1,5 @@
 // Builds catalog.json, the list of English and Portuguese cards of each
-// Pokémon with their versions (reverse holo, stamps...).
+// Pokémon. The item and Japanese cards are in special-cards.js.
 //
 //   git clone --depth 1 https://github.com/tcgdex/cards-database
 //   git clone --depth 1 https://github.com/PokemonTCG/pokemon-tcg-data
@@ -49,72 +49,6 @@ function readObject(file) {
 const names = (dir, test) => fs.readdirSync(dir, { withFileTypes: true }).filter(test).map(e => e.name);
 
 // ------------------------------------------------------------
-// Version names
-// ------------------------------------------------------------
-const FOILS = {
-    pokeball: 'Poké Ball', greatball: 'Great Ball', ultraball: 'Ultra Ball', masterball: 'Master Ball',
-    loveball: 'Love Ball', friendball: 'Friend Ball', quickball: 'Quick Ball', duskball: 'Dusk Ball',
-    'player-reward': 'Player Rewards', 'professor-program': 'Professor Program'
-};
-const STAMPS = {
-    '1st-edition': '1st Edition', 'set-logo': 'Set logo stamp', staff: 'Staff', 'pre-release': 'Prerelease',
-    'player-rewards-program': 'Play! Pokémon stamp', 'w-promo': 'W stamp', 'pokemon-center': 'Pokémon Center stamp',
-    'pokemon-center-ny': 'Pokémon Center NY stamp', gamestop: 'GameStop stamp', 'eb-games': 'EB Games stamp',
-    snowflake: 'Snowflake stamp', 'trick-or-trade': 'Trick or Trade stamp', mcdonalds: "McDonald's stamp",
-    '25th-celebration': '25th anniversary stamp', '30th-anniversary': '30th anniversary stamp',
-    '30th-pokeday': 'Pokémon Day 30th stamp', 'pokemon-day': 'Pokémon Day stamp', 'pokemon-4-ever': 'Pokémon 4Ever stamp',
-    'toys-r-us': 'Toys"R"Us stamp', 'build-a-bear': 'Build-A-Bear stamp', 'ace-trainer': 'Ace Trainer stamp',
-    winner: 'Winner', judge: 'Judge'
-};
-const SUBTYPES = {
-    '1999-2000-copyright': '1999-2000 copyright', 'no-e-reader': 'No e-Reader', 'phanphy-error': 'Phanpy error',
-    'nintedo-error': 'Nintendo error'
-};
-const title = text => text.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
-
-// The stamps with a player's name are the World Championships decks. They are
-// listed in the interface file as one block that starts with this comment.
-function readPlayers() {
-    const source = fs.readFileSync(path.join(tcgdexDir, 'interfaces.d.ts'), 'utf8');
-    const block = source.split('worlds deck player signatures')[1].split('export interface')[0];
-    return new Set([...block.matchAll(/'([a-z-]+)'/g)].map(m => m[1]));
-}
-
-function versionName(variant, players) {
-    const foil = variant.foil ? `${FOILS[variant.foil] || title(variant.foil)} ` : '';
-    const finish = {
-        normal: 'Normal', holo: `${foil}Holo`, reverse: `${foil}Reverse Holo`,
-        metal: 'Metal', lenticular: 'Lenticular'
-    }[variant.type];
-    const stamps = (variant.stamp || []).map(s =>
-        (players.has(s) ? `Worlds deck (${title(s)})` : STAMPS[s] || `${title(s)} stamp`));
-    const extras = [
-        ...(variant.size === 'jumbo' ? ['Jumbo'] : []),
-        ...stamps,
-        ...(variant.subtype ? [SUBTYPES[variant.subtype] || title(variant.subtype)] : [])
-    ];
-    if (!extras.length) return finish;
-    return `${extras.join(', ')} · ${finish === 'Normal' ? 'Non-holo' : finish}`;
-}
-
-// Plain versions first, then special foils, stamps, jumbo and Worlds decks.
-function rank(name) {
-    const plain = ['Normal', 'Holo', 'Reverse Holo'].indexOf(name);
-    if (plain >= 0) return plain;
-    if (name.startsWith('Worlds deck')) return 9;
-    if (name.startsWith('Jumbo')) return 8;
-    return name.includes(' · ') ? 5 : 4;
-}
-
-// For cards without registered versions: what is usual for the rarity.
-function usualVersions(rarity) {
-    if (['Common', 'Uncommon', 'Rare'].includes(rarity)) return ['Normal', 'Reverse Holo'];
-    if (rarity === 'Rare Holo') return ['Holo', 'Reverse Holo'];
-    if (!rarity || rarity === 'Promo') return ['Normal', 'Holo'];
-    return ['Holo'];
-}
-
-// ------------------------------------------------------------
 // Matching the sets of both databases
 // ------------------------------------------------------------
 const SAME_SET = {
@@ -142,7 +76,6 @@ const plainName = n => n.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, ''
 // ------------------------------------------------------------
 // Build
 // ------------------------------------------------------------
-const players = readPlayers();
 const ptcgSets = JSON.parse(fs.readFileSync(path.join(ptcgDir, 'sets/en.json'), 'utf8'));
 const ptcgIds = new Set(ptcgSets.map(s => s.id));
 const ptcgCards = id => JSON.parse(fs.readFileSync(path.join(ptcgDir, `cards/en/${id}.json`), 'utf8'))
@@ -166,10 +99,9 @@ const dateOf = s => String(typeof s.info.releaseDate === 'object'
     ? s.info.releaseDate.en || Object.values(s.info.releaseDate)[0] : s.info.releaseDate);
 sets.sort((a, b) => dateOf(b).localeCompare(dateOf(a)) || a.info.id.localeCompare(b.info.id));
 
-const used = new Map(); // version name -> how many cards
 const byDex = {};
 const outSets = [];
-const stats = { cards: 0, usual: 0, added: 0 };
+const stats = { cards: 0, added: 0 };
 
 sets.forEach(({ serie, info, cards }, setIndex) => {
     const otherId = otherSetId(info.id, ptcgIds);
@@ -180,40 +112,27 @@ sets.forEach(({ serie, info, cards }, setIndex) => {
         ? plainName(o.name) === plainName(c.name.en || '')
         : plainNumber(o.number) === plainNumber(c.number)));
 
-    const add = (dexes, number, name, versions, usual, other) => {
-        const unique = [...new Set(versions)].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-        unique.forEach(v => used.set(v, (used.get(v) || 0) + 1));
+    const add = (dexes, number, name, other) => {
         // Second picture source, for when TCGdex doesn't have one.
         const picture = other && /^https:\/\/images\.pokemontcg\.io\/(.+)\.png$/.exec(other.images.small);
-        const entry = [setIndex, number, name, unique, usual ? 1 : 0, picture ? picture[1] : 0];
+        const entry = [setIndex, number, name, picture ? picture[1] : 0];
         while (!entry[entry.length - 1]) entry.pop();
         dexes.forEach(d => (byDex[d] = byDex[d] || []).push(entry));
         stats.cards++;
-        if (usual) stats.usual++;
     };
 
     const ordered = [...cards].sort((a, b) => a.number.localeCompare(b.number, 'en', { numeric: true }));
     for (const card of ordered) {
         const other = find(card);
         if (other) matched.add(other);
-        let versions = null;
-        if (Array.isArray(card.variants)) {
-            versions = card.variants
-                .filter(v => !v.languages || v.languages.some(l => l === 'en' || l === 'pt'))
-                .map(v => versionName(v, players));
-        } else if (card.variants) {
-            versions = ['normal', 'holo', 'reverse'].filter(t => card.variants[t]).map(type => versionName({ type }, players));
-        }
-        const known = versions && versions.length > 0;
-        add(card.dexId, card.number, card.name.en || card.name.pt,
-            known ? versions : usualVersions(other ? other.rarity : card.rarity), !known, other);
+        add(card.dexId, card.number, card.name.en || card.name.pt, other);
     }
     // Cards that only the second database has.
     if (!byName && info.id !== 'exu') {
         const taken = new Set(info.id === 'ex10' ? sets.find(s => s.info.id === 'exu').cards.map(c => plainNumber(c.number)) : []);
         for (const other of others) {
             if (matched.has(other) || taken.has(plainNumber(other.number)) || !other.nationalPokedexNumbers) continue;
-            add(other.nationalPokedexNumbers, other.number, other.name, usualVersions(other.rarity), true, other);
+            add(other.nationalPokedexNumbers, other.number, other.name, other);
             stats.added++;
         }
     }
@@ -225,17 +144,7 @@ sets.forEach(({ serie, info, cards }, setIndex) => {
     outSets.push(row);
 });
 
-// Each version name is stored once; cards point to it. Most common first.
-const versions = [...used.keys()].sort((a, b) => used.get(b) - used.get(a) || a.localeCompare(b));
-const position = new Map(versions.map((v, i) => [v, i]));
-const seen = new Set();
-Object.values(byDex).flat().forEach(entry => {
-    if (seen.has(entry)) return;
-    seen.add(entry);
-    entry[3] = entry[3].map(v => position.get(v));
-});
-
 const lines = Object.keys(byDex).sort((a, b) => a - b).map(d => `"${d}":${JSON.stringify(byDex[d])}`);
 fs.writeFileSync(path.join(__dirname, '..', 'catalog.json'),
-    `{"built":"${new Date().toISOString().slice(0, 10)}",\n"sets":${JSON.stringify(outSets)},\n"versions":${JSON.stringify(versions)},\n"cards":{\n${lines.join(',\n')}\n}}\n`);
-console.log(stats, 'sets', outSets.length, 'versions', versions.length, 'pokemon', lines.length);
+    `{"built":"${new Date().toISOString().slice(0, 10)}",\n"sets":${JSON.stringify(outSets)},\n"cards":{\n${lines.join(',\n')}\n}}\n`);
+console.log(stats, 'sets', outSets.length, 'pokemon', lines.length);
