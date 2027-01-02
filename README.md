@@ -53,6 +53,9 @@ só saíram em japonês (Spiky-eared Pichu, Cosplay Pikachu). Elas são escritas
 [`special-cards.js`](special-cards.js). As fotos das japonesas vêm do
 TCGplayer, porque as bases abertas não têm essas imagens.
 
+A foto de cada carta vem da TCGdex; se ela não tiver, do Pokémon TCG Data ou do TCGplayer. Para ver quais cartas de uma
+coleção estão sem foto, abra `tools/check-pictures.html?set=mep` no site, trocando `mep` pelo código da coleção.
+
 ## Adicionar uma carta nova
 
 As posições são fixas, então uma carta nova nunca empurra as outras.

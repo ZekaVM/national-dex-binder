@@ -147,13 +147,13 @@ button { cursor: pointer; }
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     /* Fit the whole page on the screen: header, pager, hint and tabs take ~215px. */
-    width: min(100%, max(300px, calc((100dvh - 215px) * 0.71)));
+    width: min(100%, max(300px, calc((100dvh - 215px) * 0.735)));
     height: max-content;
     padding: 4px;
     border-radius: 10px;
     background: var(--leaf);
 }
-.cover-inside { background: var(--cover); aspect-ratio: 63 / 88; }
+.cover-inside { background: var(--cover); aspect-ratio: 0.738; }
 .from-right .page { animation: from-right 0.18s ease-out; }
 .from-left .page { animation: from-left 0.18s ease-out; }
 @keyframes from-right { from { transform: translateX(40px); opacity: 0.3; } }
@@ -169,7 +169,8 @@ button { cursor: pointer; }
     align-items: center;
     justify-content: space-between;
     min-width: 0;
-    aspect-ratio: 63 / 88;
+    /* Inside the border this leaves 0.72, between the card pictures (0.714 to 0.727). */
+    aspect-ratio: 0.735;
     overflow: hidden;
     border: 4px solid var(--leaf);
     border-radius: 9px;
@@ -217,7 +218,7 @@ button { cursor: pointer; }
     overflow-wrap: break-word;
     hyphens: auto;
 }
-.pocket .scan { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; }
+.pocket .scan { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; }
 .pocket:focus-visible { outline-color: #43c9bf; outline-offset: -3px; }
 .pocket.highlight { animation: find 0.6s ease-in-out 3; }
 @keyframes find { 50% { border-color: #43c9bf; } }
@@ -367,7 +368,8 @@ input[type='search'], input[type='text'], select {
 .close { flex: none; width: 44px; height: 44px; margin: -0.5rem -0.5rem 0 0; border: 0; background: none; font-size: 1.1rem; }
 .current { display: flex; gap: 1rem; align-items: flex-start; }
 .current-scan, .current-sprite { flex: none; width: 42%; max-width: 200px; aspect-ratio: 63 / 88; border-radius: 4.5% / 3.2%; }
-.current-scan { object-fit: cover; }
+/* "auto": once loaded, the picture keeps its own shape and nothing is cut. */
+.current-scan { aspect-ratio: auto 63 / 88; height: auto; }
 .current-sprite { display: grid; place-items: center; background: var(--bg); overflow: hidden; }
 .current-sprite img { width: 80%; image-rendering: pixelated; }
 .current-info { flex: 1; min-width: 0; display: grid; gap: 0.5rem; }
@@ -410,7 +412,7 @@ input[type='search'], input[type='text'], select {
 }
 .result strong { color: var(--text); }
 .result[aria-pressed='true'] { border-color: var(--card-border); background: color-mix(in srgb, var(--card-border) 18%, transparent); }
-.result img, .no-image { width: 100%; aspect-ratio: 63 / 88; border-radius: 5px; background: var(--bg); object-fit: cover; }
+.result img, .no-image { width: 100%; height: auto; aspect-ratio: auto 63 / 88; border-radius: 5px; background: var(--bg); }
 .no-image { display: grid; place-items: center; padding: 4px; border: 1px dashed var(--muted); color: var(--text); }
 .finder details { margin-top: 1rem; }
 .finder summary { min-height: 40px; display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
@@ -421,7 +423,7 @@ input[type='search'], input[type='text'], select {
 @media (min-width: 900px) {
     .cover { padding-inline: 1.5rem; }
     .cover h1 { font-size: 1.25rem; }
-    .stage .page { width: min(calc(50% - 3px), calc((100dvh - 215px) * 0.71)); }
+    .stage .page { width: min(calc(50% - 3px), calc((100dvh - 215px) * 0.735)); }
     .pocket .name, .pocket .dex { font-size: 0.75rem; }
     .filters { grid-template-columns: 2fr 1fr 1fr 1fr; }
     .filters input { grid-column: auto; }

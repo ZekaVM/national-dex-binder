@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check pictures</title>
+<!-- Shows every card of a set, e.g. check-pictures.html?set=mep, and lists the ones without a picture. -->
+<style>
+    body { margin: 8px; font: 12px sans-serif; }
+    #cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
+    img { display: block; width: 100%; }
+    .none { background: #fbb; }
+</style>
+<p id="result">Loading…</p>
+<div id="cards"></div>
+<base href="../">
+<script src="catalog.js"></script>
+<script>
+    (async () => {
+        const wanted = new URLSearchParams(location.search).get('set') || 'mep';
+        await Catalog.load();
+        const all = new Map();
+        for (let dex = 1; dex <= 1025; dex++) {
+            for (const card of Catalog.cards(dex)) if (card.id.replace(/-[^-]+$/, '') === wanted) all.set(card.id, card);
+        }
+        const without = [];
+        const shapes = {};
+        await Promise.all([...all.values()].map(card => new Promise(done => {
+            const box = document.createElement('div');
+            const picture = new Image();
+            let source = 0;
+            picture.onload = () => {
+                const shape = (picture.naturalWidth / picture.naturalHeight).toFixed(3);
+                shapes[shape] = (shapes[shape] || 0) + 1;
+                done();
+            };
+            picture.onerror = () => {
+                if (++source < card.images.length) { picture.src = Catalog.image(card.images[source]); return; }
+                without.push(`${card.number} ${card.name}`);
+                box.className = 'none';
+                done();
+            };
+            picture.src = Catalog.image(card.images[0]);
+            box.append(picture, `${card.number} ${card.name}`);
+            document.getElementById('cards').append(box);
+        })));
+        document.getElementById('result').textContent = `${wanted}: ${all.size} cards, ${without.length} without picture. ${without.join(', ')} Shapes (width / height): ${JSON.stringify(shapes)}`;
+    })();
+</script>
+</html>

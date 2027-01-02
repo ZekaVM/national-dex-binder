@@ -7,8 +7,8 @@
 const Catalog = (() => {
     const TCGDEX = 'https://assets.tcgdex.net';
     const POKEMONTCG = 'https://images.pokemontcg.io';
-    const TCGPLAYER = 'https://tcgplayer-cdn.tcgplayer.com/product'; // Japanese cards in special-cards.js
-    const FILE = 'catalog.json?v=2'; // raise it when the file changes
+    const TCGPLAYER = 'https://tcgplayer-cdn.tcgplayer.com/product'; 
+    const FILE = 'catalog.json?v=3'; // raise it when the file changes
     let loading = null;
     let data = null;
 
@@ -31,7 +31,9 @@ const Catalog = (() => {
         return (data.cards[dex] || []).map(([setIndex, number, name, otherPicture]) => {
             const [set, serie, setName, year, total, setNamePt] = data.sets[setIndex];
             const images = [`${TCGDEX}/en/${serie}/${set}/${encodeURIComponent(number)}`];
-            if (otherPicture) images.push(`${POKEMONTCG}/${otherPicture}.png`);
+            // The second source is a file name of Pokémon TCG Data or a product number of TCGplayer.
+            if (typeof otherPicture === 'number') images.push(`${TCGPLAYER}/${otherPicture}`);
+            else if (otherPicture) images.push(`${POKEMONTCG}/${otherPicture}.png`);
             return {
                 id: `${set}-${number}`, name, year,
                 set: setName, setPt: setNamePt || '',

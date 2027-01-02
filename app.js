@@ -134,7 +134,10 @@ function pocket(card, slot) {
     if (image) {
         node.append(el('img', {
             class: 'scan', src: Catalog.image(image), alt: '', draggable: 'false',
-            onerror: () => node.replaceChildren(...plate())
+            onerror: () => {
+                node.replaceChildren(...plate());
+                findPicture(card);
+            }
         }));
     } else {
         node.append(...plate());
@@ -467,6 +470,37 @@ function collectorLink(card) {
     return `https://www.tcgcollector.com/pokedex/${card.dex}/${simplify(species).replace(/ /g, '-')}/intl`;
 }
 
+// A card chosen when it had no picture gets one as soon as a source has it.
+const searched = new Set();
+async function findPicture(card) {
+    const c = (Store.get(card.id) || {}).c;
+    if (!c || !c.id || searched.has(card.id) || !navigator.onLine) return;
+    searched.add(card.id);
+    try {
+        await Catalog.load();
+    } catch (err) {
+        return;
+    }
+    const catalog = Catalog.cards(card.dex);
+    const known = [...specialCards(card, catalog), ...catalog].find(k => k.id === c.id);
+    for (const address of known ? known.images : []) {
+        const works = await new Promise(resolve => {
+            const test = new Image();
+            test.onload = () => resolve(true);
+            test.onerror = () => resolve(false);
+            test.src = Catalog.image(address);
+        });
+        if (!works) continue;
+        const now = (Store.get(card.id) || {}).c;
+        if (now && now.id === c.id && now.img !== address) Store.update(card.id, { c: { ...now, img: address } });
+        return;
+    }
+}
+const findPictures = () => cards.forEach(card => {
+    const { c } = Store.get(card.id) || {};
+    if (c && c.id && !c.img) findPicture(card);
+});
+
 function cardTile(known) {
     const picture = el('img', { alt: '', loading: 'lazy' });
     const noImage = el('span', { class: 'no-image' }, known.name);
@@ -671,6 +705,7 @@ Store.onChange(source => {
         if (node) node.focus({ preventScroll: true });
     }
 });
+Store.onChange(findPictures);
 Sync.onChange(renderSync);
 Offline.onChange(() => { if ($('offline-note')) $('offline-note').textContent = Offline.text(); });
 
@@ -717,4 +752,5 @@ window.addEventListener('hashchange', () => goToPage(readPage()));
 page = readPage();
 showView('binder');
 renderSync();
+findPictures();
 Offline.start();
